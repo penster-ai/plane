@@ -137,6 +137,7 @@ export const PageOptionsDropdown = observer(function PageOptionsDropdown(props: 
           "full-screen",
           "sticky-toolbar",
           "copy-markdown",
+          "share-web",
           "version-history",
           "make-a-copy",
           "archive-restore",

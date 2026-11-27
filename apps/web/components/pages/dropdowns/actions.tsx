@@ -32,6 +32,7 @@ import type { TContextMenuItem } from "@plane/blocks/context-menu";
 import { ContextMenu, getRenderableItems, resolveItemVariant } from "@plane/blocks/context-menu";
 // components
 import { DeletePageModal } from "@/components/pages/modals/delete-page-modal";
+import { ShareToWebModal } from "@/components/pages/modals/share-to-web-modal";
 // hooks
 import { usePageOperations } from "@/hooks/use-page-operations";
 // plane web hooks
@@ -53,7 +54,8 @@ export type TPageActions =
   | "delete"
   | "version-history"
   | "export"
-  | "move";
+  | "move"
+  | "share-web";
 
 type Props = {
   extraOptions?: (TContextMenuItem & { key: TPageActions })[];
@@ -69,7 +71,8 @@ export const PageActions = observer(function PageActions(props: Props) {
   const { t } = useTranslation();
   // states
   const [deletePageModal, setDeletePageModal] = useState(false);
-  const [movePageModal, setMovePageModal] = useState(false);
+  const [, setMovePageModal] = useState(false);
+  const [shareWebModal, setShareWebModal] = useState(false);
   // params
   const { workspaceSlug } = useParams();
   // page flag
@@ -113,6 +116,13 @@ export const PageActions = observer(function PageActions(props: Props) {
           title: access === EPageAccess.PUBLIC ? "Make private" : "Make public",
           icon: access === EPageAccess.PUBLIC ? LockOutline : GlobeOutline,
           shouldRender: canCurrentUserChangeAccess && !archived_at,
+        },
+        {
+          key: "share-web",
+          action: () => setShareWebModal(true),
+          title: "Share to web…",
+          icon: ExportOutline,
+          shouldRender: !archived_at,
         },
         {
           key: "open-in-new-tab",
@@ -200,6 +210,7 @@ export const PageActions = observer(function PageActions(props: Props) {
         page={page}
         storeType={storeType}
       />
+      <ShareToWebModal isOpen={shareWebModal} onClose={() => setShareWebModal(false)} page={page} />
       {parentRef && <ContextMenu parentRef={parentRef} items={arrangedOptions} />}
       <Menu>
         <MenuTrigger
