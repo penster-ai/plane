@@ -36,6 +36,7 @@ import {
   MobileLayoutSelection,
 } from "@/components/issues/issue-layouts/filters";
 import { ModuleQuickActions } from "@/components/modules";
+import { EntityPageButton } from "@/components/pages/entity-page-button";
 import { WorkItemFiltersToggle } from "@/components/work-item-filters/filters-toggle";
 // hooks
 import { useCommandPalette } from "@/hooks/store/use-command-palette";
@@ -69,7 +70,7 @@ export const ModuleIssuesHeader = observer(function ModuleIssuesHeader() {
     issues: { getGroupIssueCount },
   } = useIssues(EIssuesStoreType.MODULE);
   const { updateFilters } = useIssuesActions(EIssuesStoreType.MODULE);
-  const { getModuleById } = useModule();
+  const { getModuleById, createModuleLink } = useModule();
   const { toggleCreateIssueModal } = useCommandPalette();
   const { allowPermissions } = useUserPermissions();
   const { currentProjectDetails, loader } = useProject();
@@ -239,6 +240,24 @@ export const ModuleIssuesHeader = observer(function ModuleIssuesHeader() {
                   />
                 </span>
               </div>
+              {moduleDetails && (
+                <div className="hidden sm:flex">
+                  <EntityPageButton
+                    display="button"
+                    workspaceSlug={workspaceSlug?.toString()}
+                    projectId={projectId?.toString()}
+                    pageName={moduleDetails.name}
+                    entityUrl={`${window.location.origin}/${workspaceSlug}/projects/${projectId}/modules/${moduleDetails.id}`}
+                    existingLinkUrls={moduleDetails.link_module?.map((link) => link.url)}
+                    createLink={(data) =>
+                      createModuleLink(workspaceSlug.toString(), projectId.toString(), moduleDetails.id, {
+                        ...data,
+                        metadata: {},
+                      })
+                    }
+                  />
+                </div>
+              )}
               <div className="hidden sm:flex">
                 <Button
                   variant="primary"

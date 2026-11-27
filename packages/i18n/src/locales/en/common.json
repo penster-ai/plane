@@ -611,11 +611,21 @@
         "description": "Remove the search criteria to see all results"
       }
     },
+    "entity_page": {
+      "created_for": "Page for",
+      "context": "Context",
+      "decisions": "Decisions",
+      "open_questions": "Open questions",
+      "create_failed": "Page could not be created. Please try again.",
+      "link_failed": "Page created, but it could not be linked back. Add the link manually."
+    },
     "actions": {
       "edit": "Edit",
       "make_a_copy": "Make a copy",
       "open_in_new_tab": "Open in new tab",
       "copy_link": "Copy link",
+      "create_page": "Create page",
+      "open_page": "Open page",
       "copy_branch_name": "Copy branch name",
       "archive": "Archive",
       "restore": "Restore",

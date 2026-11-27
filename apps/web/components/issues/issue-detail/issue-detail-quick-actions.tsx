@@ -14,15 +14,17 @@ import { Icon } from "@makeplane/propel/components/icon";
 import { setToast } from "@plane/blocks/toast";
 import { Tooltip } from "@makeplane/propel/components/tooltip";
 import { EIssuesStoreType } from "@plane/types";
+import { EUserPermissions, EUserPermissionsLevel } from "@plane/constants";
 import { generateWorkItemLink, copyTextToClipboard } from "@plane/utils";
 // hooks
 import { useIssueDetail } from "@/hooks/store/use-issue-detail";
 import { useIssues } from "@/hooks/store/use-issues";
 import { useProject } from "@/hooks/store/use-project";
-import { useUser } from "@/hooks/store/user";
+import { useUser, useUserPermissions } from "@/hooks/store/user";
 import { useAppRouter } from "@/hooks/use-app-router";
 import { usePlatformOS } from "@/hooks/use-platform-os";
 // local imports
+import { EntityPageButton } from "@/components/pages/entity-page-button";
 import { WorkItemDetailQuickActions } from "../issue-layouts/quick-action-dropdowns";
 import { IssueSubscription } from "./subscription";
 
@@ -46,10 +48,13 @@ export const IssueDetailQuickActions = observer(function IssueDetailQuickActions
   const { data: currentUser } = useUser();
   const { isMobile } = usePlatformOS();
   const { getProjectIdentifierById } = useProject();
+  const { allowPermissions } = useUserPermissions();
   const {
     issue: { getIssueById },
     removeIssue,
     archiveIssue,
+    createLink,
+    link: { getLinksByIssueId, getLinkById },
   } = useIssueDetail();
   const {
     issues: { restoreIssue },
@@ -63,6 +68,14 @@ export const IssueDetailQuickActions = observer(function IssueDetailQuickActions
   if (!issue) return <></>;
 
   const projectIdentifier = getProjectIdentifierById(projectId);
+  const canCreatePage =
+    !issue.archived_at &&
+    allowPermissions(
+      [EUserPermissions.ADMIN, EUserPermissions.MEMBER],
+      EUserPermissionsLevel.PROJECT,
+      workspaceSlug,
+      projectId
+    );
 
   const workItemLink = generateWorkItemLink({
     workspaceSlug: workspaceSlug,
@@ -148,6 +161,16 @@ export const IssueDetailQuickActions = observer(function IssueDetailQuickActions
             <IssueSubscription workspaceSlug={workspaceSlug} projectId={projectId} issueId={issueId} />
           )}
           <div className="flex flex-wrap items-center gap-2 text-tertiary">
+            {canCreatePage && (
+              <EntityPageButton
+                workspaceSlug={workspaceSlug}
+                projectId={projectId}
+                pageName={`${projectIdentifier}-${issue.sequence_id} ${issue.name}`}
+                entityUrl={`${window.location.origin}${workItemLink}`}
+                existingLinkUrls={getLinksByIssueId(issueId)?.map((linkId) => getLinkById(linkId)?.url)}
+                createLink={(data) => createLink(workspaceSlug, projectId, issueId, data)}
+              />
+            )}
             <Tooltip label={t("common.actions.copy_link")} disabled={isMobile}>
               <IconButton
                 variant="secondary"

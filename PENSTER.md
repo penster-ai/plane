@@ -4,10 +4,10 @@ This is Penster's fork of [makeplane/plane](https://github.com/makeplane/plane) 
 
 ## Branches
 
-| Branch | Based on | Purpose |
-|---|---|---|
-| `penster/v1.5.1` | upstream tag `v1.5.1` | What we build and deploy. Our patches land here. |
-| `feat/<name>` | upstream `preview` | Clean versions of our changes, opened as PRs to `makeplane/plane`. |
+| Branch           | Based on              | Purpose                                                            |
+| ---------------- | --------------------- | ------------------------------------------------------------------ |
+| `penster/v1.5.1` | upstream tag `v1.5.1` | What we build and deploy. Our patches land here.                   |
+| `feat/<name>`    | upstream `preview`    | Clean versions of our changes, opened as PRs to `makeplane/plane`. |
 
 When we upgrade Plane, create `penster/vX.Y.Z` from the new upstream tag and cherry-pick the patches that upstream has not merged yet.
 
@@ -26,6 +26,8 @@ APP_RELEASE=penster-v1.5.1-<shortsha>
 
 ## Our patches (on top of upstream)
 
-| Patch | Status upstream |
-|---|---|
-| CI: `penster-build.yml`, this file | fork-only |
+| Patch                                                                                                     | Status upstream |
+| --------------------------------------------------------------------------------------------------------- | --------------- |
+| CI: `penster-build.yml`, this file                                                                        | fork-only       |
+| One-click "Create page / Open page" on modules and work items (`components/pages/entity-page-button.tsx`) | to propose      |
+| Guard: issue link store no longer crashes when links weren't loaded (`link.store.ts`)                     | to propose      |

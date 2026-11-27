@@ -26,6 +26,7 @@ import { Select } from "@plane/blocks/select";
 import { copyUrlToClipboard, generateWorkItemLink } from "@plane/utils";
 // hooks
 import { useIssueDetail } from "@/hooks/store/use-issue-detail";
+import { EntityPageButton } from "@/components/pages/entity-page-button";
 import { useIssues } from "@/hooks/store/use-issues";
 import { useProject } from "@/hooks/store/use-project";
 import { useUser } from "@/hooks/store/user";
@@ -106,6 +107,8 @@ export const IssuePeekOverviewHeader = observer(function IssuePeekOverviewHeader
     removeIssue,
     archiveIssue,
     getIsIssuePeeked,
+    createLink,
+    link: { getLinksByIssueId, getLinkById },
   } = useIssueDetail();
   const { isMobile } = usePlatformOS();
   const { getProjectIdentifierById } = useProject();
@@ -216,6 +219,16 @@ export const IssuePeekOverviewHeader = observer(function IssuePeekOverviewHeader
         <div className="flex items-center gap-2">
           {currentUser && !isArchived && (
             <IssueSubscription workspaceSlug={workspaceSlug} projectId={projectId} issueId={issueId} />
+          )}
+          {issueDetails && !disabled && !isArchived && (
+            <EntityPageButton
+              workspaceSlug={workspaceSlug}
+              projectId={projectId}
+              pageName={`${projectIdentifier}-${issueDetails.sequence_id} ${issueDetails.name}`}
+              entityUrl={`${window.location.origin}${workItemLink}`}
+              existingLinkUrls={getLinksByIssueId(issueId)?.map((linkId) => getLinkById(linkId)?.url)}
+              createLink={(data) => createLink(workspaceSlug, projectId, issueId, data)}
+            />
           )}
           <Tooltip label={t("common.actions.copy_link")} disabled={isMobile}>
             <IconButton
