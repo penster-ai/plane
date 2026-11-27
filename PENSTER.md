@@ -26,8 +26,9 @@ APP_RELEASE=penster-v1.5.1-<shortsha>
 
 ## Our patches (on top of upstream)
 
-| Patch                                                                                                     | Status upstream |
-| --------------------------------------------------------------------------------------------------------- | --------------- |
-| CI: `penster-build.yml`, this file                                                                        | fork-only       |
-| One-click "Create page / Open page" on modules and work items (`components/pages/entity-page-button.tsx`) | to propose      |
-| Guard: issue link store no longer crashes when links weren't loaded (`link.store.ts`)                     | to propose      |
+| Patch                                                                                                                                           | Status upstream |
+| ----------------------------------------------------------------------------------------------------------------------------------------------- | --------------- |
+| CI: `penster-build.yml`, this file                                                                                                              | fork-only       |
+| One-click "Create page / Open page" on modules and work items (`components/pages/entity-page-button.tsx`)                                       | to propose      |
+| Guard: issue link store no longer crashes when links weren't loaded (`link.store.ts`)                                                           | to propose      |
+| "Import .md" on the project pages list: Markdown files become pages (`import-markdown-button.tsx`, `@plane/editor/lib` `convertMarkdownToHTML`) | to propose      |

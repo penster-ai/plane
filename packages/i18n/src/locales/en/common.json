@@ -619,6 +619,14 @@
       "create_failed": "Page could not be created. Please try again.",
       "link_failed": "Page created, but it could not be linked back. Add the link manually."
     },
+    "markdown_import": {
+      "importing": "Importing",
+      "imported_one": "Imported \"{name}\"",
+      "imported_many": "Imported {count} pages",
+      "failed": "Could not import {name}",
+      "too_large": "{name} is larger than 2 MB",
+      "empty": "{name} is empty"
+    },
     "actions": {
       "edit": "Edit",
       "make_a_copy": "Make a copy",
@@ -626,6 +634,7 @@
       "copy_link": "Copy link",
       "create_page": "Create page",
       "open_page": "Open page",
+      "import_markdown": "Import .md",
       "copy_branch_name": "Copy branch name",
       "archive": "Archive",
       "restore": "Restore",

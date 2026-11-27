@@ -24,6 +24,7 @@ import { useProject } from "@/hooks/store/use-project";
 // plane web imports
 import { CommonProjectBreadcrumbs } from "@/components/breadcrumbs/common";
 import { useProjectCrumbProps } from "@/components/breadcrumbs/use-project-crumb-props";
+import { ImportMarkdownButton } from "@/components/pages/import-markdown-button";
 import { EPageStoreType, usePageStore } from "@/hooks/store";
 
 export const PagesListHeader = observer(function PagesListHeader() {
@@ -86,6 +87,13 @@ export const PagesListHeader = observer(function PagesListHeader() {
       </Header.LeftItem>
       {canCurrentUserCreatePage && (
         <Header.RightItem>
+          <ImportMarkdownButton
+            createPage={createPage}
+            access={pageType === "private" ? EPageAccess.PRIVATE : EPageAccess.PUBLIC}
+            onImported={(page) =>
+              router.push(`/${workspaceSlug}/projects/${currentProjectDetails?.id}/pages/${page.id}`)
+            }
+          />
           <Button
             variant="primary"
             size="md"
