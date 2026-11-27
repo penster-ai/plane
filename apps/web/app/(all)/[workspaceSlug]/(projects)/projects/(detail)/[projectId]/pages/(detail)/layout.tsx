@@ -9,6 +9,7 @@ import { Outlet } from "react-router";
 import useSWR from "swr";
 import { AppHeader } from "@/components/core/app-header";
 import { ContentWrapper } from "@/components/core/content-wrapper";
+import { WikiShell } from "@/components/wiki/wiki-shell";
 // plane web hooks
 import { EPageStoreType, usePageStore } from "@/hooks/store";
 // local components
@@ -23,9 +24,11 @@ export default function ProjectPageDetailsLayout({ params }: Route.ComponentProp
   return (
     <>
       <AppHeader header={<PageDetailsHeader />} />
-      <ContentWrapper>
-        <Outlet />
-      </ContentWrapper>
+      <WikiShell>
+        <ContentWrapper>
+          <Outlet />
+        </ContentWrapper>
+      </WikiShell>
     </>
   );
 }

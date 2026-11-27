@@ -100,6 +100,9 @@ export const coreRoutes: RouteConfigEntry[] = [
           ),
         ]),
 
+        // Wiki (Penster fork): joins the WIKI project if needed and opens its pages
+        route(":workspaceSlug/wiki", "./(all)/[workspaceSlug]/(projects)/wiki/page.tsx"),
+
         // Stickies
         layout("./(all)/[workspaceSlug]/(projects)/stickies/layout.tsx", [
           route(":workspaceSlug/stickies", "./(all)/[workspaceSlug]/(projects)/stickies/page.tsx"),

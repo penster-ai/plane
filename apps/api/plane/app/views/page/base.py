@@ -56,6 +56,7 @@ from plane.bgtasks.page_version_task import track_page_version
 from plane.bgtasks.recent_visited_task import recent_visited_task
 from plane.bgtasks.copy_s3_object import copy_s3_objects_of_description_and_assets
 from plane.app.permissions import ProjectPagePermission
+from .tree import is_descendant
 
 
 def unarchive_archive_page_and_descendants(page_id, archived_at):
@@ -96,7 +97,10 @@ class PageViewSet(BaseViewSet):
                 projects__project_projectmember__is_active=True,
                 projects__archived_at__isnull=True,
             )
-            .filter(parent__isnull=True)
+            .filter(
+                # the flat page list shows top-level pages only; children (Wiki tree) are fetched by id
+                **({"parent__isnull": True} if getattr(self, "action", None) == "list" else {})
+            )
             .filter(Q(owned_by=self.request.user) | Q(access=0))
             .prefetch_related("projects")
             .select_related("workspace")
@@ -143,6 +147,14 @@ class PageViewSet(BaseViewSet):
         )
 
     def create(self, request, slug, project_id):
+        parent = request.data.get("parent", None)
+        if parent and not Page.objects.filter(
+            pk=parent,
+            workspace__slug=slug,
+            projects__id=project_id,
+            project_pages__deleted_at__isnull=True,
+        ).exists():
+            return Response({"error": "Parent page not found"}, status=status.HTTP_400_BAD_REQUEST)
         serializer = PageSerializer(
             data=request.data,
             context={
@@ -187,6 +199,11 @@ class PageViewSet(BaseViewSet):
                     projects__id=project_id,
                     project_pages__deleted_at__isnull=True,
                 )
+                if is_descendant(page.id, parent):
+                    return Response(
+                        {"error": "A page cannot be moved inside itself"},
+                        status=status.HTTP_400_BAD_REQUEST,
+                    )
 
             # Only update access if the page owner is the requesting  user
             if page.access != request.data.get("access", page.access) and page.owned_by_id != request.user.id:

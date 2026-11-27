@@ -175,6 +175,7 @@ from .page.base import (
 )
 from .page.version import PageVersionEndpoint
 from .page.live import PageLiveAccessEndpoint
+from .page.tree import PageTreeEndpoint, PageTreeMoveEndpoint
 
 from .search.base import GlobalSearchEndpoint, SearchEndpoint
 from .search.issue import IssueSearchEndpoint

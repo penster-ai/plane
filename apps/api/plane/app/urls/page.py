@@ -12,9 +12,22 @@ from plane.app.views import (
     PageVersionEndpoint,
     PageDuplicateEndpoint,
     PageLiveAccessEndpoint,
+    PageTreeEndpoint,
+    PageTreeMoveEndpoint,
 )
 
 urlpatterns = [
+    # page tree (nested pages, used by the workspace Wiki)
+    path(
+        "workspaces/<str:slug>/projects/<uuid:project_id>/pages-tree/",
+        PageTreeEndpoint.as_view(),
+        name="project-pages-tree",
+    ),
+    path(
+        "workspaces/<str:slug>/projects/<uuid:project_id>/pages/<uuid:page_id>/tree-move/",
+        PageTreeMoveEndpoint.as_view(),
+        name="project-pages-tree-move",
+    ),
     path(
         "workspaces/<str:slug>/projects/<uuid:project_id>/pages-summary/",
         PageViewSet.as_view({"get": "summary"}),
