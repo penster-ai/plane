@@ -1,0 +1,31 @@
+# Penster fork of Plane
+
+This is Penster's fork of [makeplane/plane](https://github.com/makeplane/plane) (AGPL-3.0). It runs our self-hosted instance at hq.penster.dev.
+
+## Branches
+
+| Branch | Based on | Purpose |
+|---|---|---|
+| `penster/v1.5.1` | upstream tag `v1.5.1` | What we build and deploy. Our patches land here. |
+| `feat/<name>` | upstream `preview` | Clean versions of our changes, opened as PRs to `makeplane/plane`. |
+
+When we upgrade Plane, create `penster/vX.Y.Z` from the new upstream tag and cherry-pick the patches that upstream has not merged yet.
+
+## Images
+
+`.github/workflows/penster-build.yml` builds all six images for linux/amd64 on every push to `penster/**` and pushes them to GHCR:
+
+`ghcr.io/penster-ai/plane-{frontend,admin,space,live,backend,proxy}:<branch-slug>-<shortsha>`
+
+To deploy, set these in `plane-app/plane.env` on the server, then run `ops/apply-customizations.py` and `./setup.sh restart`:
+
+```
+DOCKERHUB_USER=ghcr.io/penster-ai
+APP_RELEASE=penster-v1.5.1-<shortsha>
+```
+
+## Our patches (on top of upstream)
+
+| Patch | Status upstream |
+|---|---|
+| CI: `penster-build.yml`, this file | fork-only |
