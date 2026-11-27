@@ -60,6 +60,8 @@ export type TIssueModalContext = {
   allowedProjectIds: string[];
   workItemTemplateId: string | null;
   setWorkItemTemplateId: React.Dispatch<React.SetStateAction<string | null>>;
+  /** Picks a template (a work item of `projectId`) or clears it with nulls. */
+  selectWorkItemTemplate?: (projectId: string | null, templateId: string | null) => void;
   isApplyingTemplate: boolean;
   setIsApplyingTemplate: React.Dispatch<React.SetStateAction<boolean>>;
   selectedParentIssue: ISearchIssueResponse | null;

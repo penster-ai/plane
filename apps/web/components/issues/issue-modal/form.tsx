@@ -45,6 +45,7 @@ import {
 } from "@/components/issues/issue-modal/components";
 // helpers
 // hooks
+import { IssueTemplateSelect } from "@/components/issues/issue-modal/components/template-select";
 import { useIssueModal } from "@/hooks/context/use-issue-modal";
 import { useIssueDetail } from "@/hooks/store/use-issue-detail";
 import { useProject } from "@/hooks/store/use-project";
@@ -373,6 +374,13 @@ export const IssueFormRoot = observer(function IssueFormRoot(props: IssueFormPro
                     disabled={!!data?.id || !!data?.sourceIssueId || isProjectSelectionDisabled}
                     handleFormChange={handleFormChange}
                   />
+                  {!data?.id && !isDraft && (
+                    <IssueTemplateSelect
+                      workspaceSlug={workspaceSlug?.toString()}
+                      projectId={projectId}
+                      disabled={isSubmitting}
+                    />
+                  )}
                 </div>
               </div>
               {watch("parent_id") && selectedParentIssue && (

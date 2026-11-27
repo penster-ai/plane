@@ -619,6 +619,11 @@
       "create_failed": "Page could not be created. Please try again.",
       "link_failed": "Page created, but it could not be linked back. Add the link manually."
     },
+    "work_item_templates": {
+      "use_template": "Use template",
+      "applying": "Applying template",
+      "clear": "Don't use a template"
+    },
     "markdown_import": {
       "importing": "Importing",
       "imported_one": "Imported \"{name}\"",
