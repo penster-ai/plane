@@ -40,7 +40,7 @@ jobs:
       - name: Compute tags
         id: tags
         run: |
-          slug="$(echo "${GITHUB_REF_NAME}" | tr '/' '-' | tr -c 'A-Za-z0-9._-\n' '-')"
+          slug="$(printf '%s' "${GITHUB_REF_NAME}" | sed 's#[^A-Za-z0-9._-]#-#g')"
           short="$(git rev-parse --short=7 HEAD)"
           echo "slug=${slug}" >> "$GITHUB_OUTPUT"
           echo "release=${slug}-${short}" >> "$GITHUB_OUTPUT"
@@ -74,7 +74,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - run: |
-          slug="$(echo "${GITHUB_REF_NAME}" | tr '/' '-' | tr -c 'A-Za-z0-9._-\n' '-')"
+          slug="$(printf '%s' "${GITHUB_REF_NAME}" | sed 's#[^A-Za-z0-9._-]#-#g')"
           echo "### Deploy" >> "$GITHUB_STEP_SUMMARY"
           echo "In plane.env set:" >> "$GITHUB_STEP_SUMMARY"
           echo '```' >> "$GITHUB_STEP_SUMMARY"
