@@ -45,4 +45,13 @@ export class PageTreeService extends APIService {
         throw error?.response?.data;
       });
   }
+
+  /** Deletes the page only if it is still blank (no title, no content, no sub-pages) and yours. */
+  async discardIfEmpty(workspaceSlug: string, projectId: string, pageId: string): Promise<{ discarded: boolean }> {
+    return this.post(`/api/workspaces/${workspaceSlug}/projects/${projectId}/pages/${pageId}/discard-if-empty/`)
+      .then((response) => response?.data)
+      .catch((error) => {
+        throw error?.response?.data;
+      });
+  }
 }

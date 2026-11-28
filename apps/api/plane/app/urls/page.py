@@ -14,6 +14,7 @@ from plane.app.views import (
     PageLiveAccessEndpoint,
     PageTreeEndpoint,
     PageTreeMoveEndpoint,
+    PageDiscardIfEmptyEndpoint,
 )
 
 urlpatterns = [
@@ -27,6 +28,11 @@ urlpatterns = [
         "workspaces/<str:slug>/projects/<uuid:project_id>/pages/<uuid:page_id>/tree-move/",
         PageTreeMoveEndpoint.as_view(),
         name="project-pages-tree-move",
+    ),
+    path(
+        "workspaces/<str:slug>/projects/<uuid:project_id>/pages/<uuid:page_id>/discard-if-empty/",
+        PageDiscardIfEmptyEndpoint.as_view(),
+        name="project-pages-discard-if-empty",
     ),
     path(
         "workspaces/<str:slug>/projects/<uuid:project_id>/pages-summary/",

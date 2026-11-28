@@ -7,6 +7,9 @@
 Used by the workspace Wiki (a project whose pages are shown as a tree), but works for any project.
 """
 
+# Python imports
+import re
+
 # Django imports
 from django.db import transaction
 from django.db.models import Max, Q
@@ -17,7 +20,7 @@ from rest_framework.response import Response
 
 # Module imports
 from plane.app.permissions import allow_permission, ROLE
-from plane.db.models import Page
+from plane.db.models import Page, UserFavorite, UserRecentVisit
 
 from ..base import BaseAPIView
 
@@ -97,3 +100,37 @@ class PageTreeMoveEndpoint(BaseAPIView):
             {"id": str(page.id), "parent_id": str(parent_id) if parent_id else None, "sort_order": page.sort_order},
             status=status.HTTP_200_OK,
         )
+
+
+_EMPTY_PARAGRAPH = re.compile(r"<p[^>]*>\s*(<br\s*/?>)?\s*</p>", re.I)
+
+
+def is_blank_page(page):
+    """No title and nothing in the body: only empty paragraphs (an image, table, embed... counts as content)."""
+    if (page.name or "").strip():
+        return False
+    if (page.description_stripped or "").strip():
+        return False
+    return _EMPTY_PARAGRAPH.sub("", page.description_html or "").strip() == ""
+
+
+class PageDiscardIfEmptyEndpoint(BaseAPIView):
+    """Silently delete a page its owner opened and left without writing anything (no title, no content, no
+    sub-pages). Called by the web app when you navigate away from such a page; refuses anything else."""
+
+    @allow_permission([ROLE.ADMIN, ROLE.MEMBER])
+    def post(self, request, slug, project_id, page_id):
+        page = _visible_pages(request, slug, project_id).filter(pk=page_id).first()
+        if not page or page.owned_by_id != request.user.id:
+            return Response({"discarded": False}, status=status.HTTP_200_OK)
+        has_children = Page.objects.filter(parent_id=page.id, deleted_at__isnull=True).exists()
+        if page.is_locked or page.archived_at or has_children or not is_blank_page(page):
+            return Response({"discarded": False}, status=status.HTTP_200_OK)
+        page.delete()
+        UserFavorite.objects.filter(
+            project=project_id, workspace__slug=slug, entity_identifier=page_id, entity_type="page"
+        ).delete()
+        UserRecentVisit.objects.filter(
+            project_id=project_id, workspace__slug=slug, entity_identifier=page_id, entity_name="page"
+        ).delete(soft=False)
+        return Response({"discarded": True}, status=status.HTTP_200_OK)
