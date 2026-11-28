@@ -18,12 +18,17 @@ type Props = {
   page: TPageInstance;
 };
 
+type TSharedVersion = { id: string; label: string; saved_at: string; url: string | null };
+type TShareState = { url: string | null; versions?: TSharedVersion[] };
+
 // Served by the Penster bridge on the same domain (see bridge/app/main.py, /bridge/share/api/*)
-const shareApi = async (pageId: string, method: "GET" | "POST", suffix = ""): Promise<string | null> => {
+const shareRequest = async (pageId: string, method: "GET" | "POST", suffix = ""): Promise<TShareState> => {
   const response = await fetch(`/bridge/share/api/${pageId}${suffix}`, { method, credentials: "same-origin" });
   if (!response.ok) throw new Error(String(response.status));
-  return ((await response.json()) as { url: string | null }).url;
+  return (await response.json()) as TShareState;
 };
+const shareApi = async (pageId: string, method: "GET" | "POST", suffix = ""): Promise<string | null> =>
+  (await shareRequest(pageId, method, suffix)).url;
 
 /** Publish a page as a public, read-only web page with a secret link (no login needed to read it). */
 export const ShareToWebModal = observer(function ShareToWebModal(props: Props) {
@@ -31,14 +36,25 @@ export const ShareToWebModal = observer(function ShareToWebModal(props: Props) {
   const [url, setUrl] = useState<string | null>(null);
   const [isLoading, setIsLoading] = useState(false);
   const [isBusy, setIsBusy] = useState(false);
+  const [versions, setVersions] = useState<TSharedVersion[]>([]);
 
   useEffect(() => {
     if (!isOpen || !page.id) return;
-    setIsLoading(true);
-    shareApi(page.id, "GET")
-      .then(setUrl)
-      .catch(() => setUrl(null))
-      .finally(() => setIsLoading(false));
+    const pageId = page.id;
+    const load = async () => {
+      setIsLoading(true);
+      try {
+        const state = await shareRequest(pageId, "GET");
+        setUrl(state.url);
+        setVersions(state.versions ?? []);
+      } catch {
+        setUrl(null);
+        setVersions([]);
+      } finally {
+        setIsLoading(false);
+      }
+    };
+    void load();
   }, [isOpen, page.id]);
 
   const copy = async (link: string) => {
@@ -63,6 +79,54 @@ export const ShareToWebModal = observer(function ShareToWebModal(props: Props) {
       setIsBusy(false);
     }
   };
+
+  // a link that always shows one saved version, even after the page changes
+  const toggleVersionShare = async (version: TSharedVersion) => {
+    if (!page.id) return;
+    setIsBusy(true);
+    try {
+      const suffix = `/version/${version.id}${version.url ? "/revoke" : ""}`;
+      const versionUrl = await shareApi(page.id, "POST", suffix);
+      setVersions((list) => list.map((v) => (v.id === version.id ? { ...v, url: versionUrl } : v)));
+      if (versionUrl) await copy(versionUrl);
+      else setToast({ type: "success", title: "Stopped sharing that version." });
+    } catch {
+      setToast({ type: "error", title: "Could not update the version link" });
+    } finally {
+      setIsBusy(false);
+    }
+  };
+
+  const versionList =
+    versions.length > 0 ? (
+      <div className="mt-4 space-y-2 border-t border-subtle pt-3">
+        <p className="text-body-xs-semibold text-secondary">Saved versions (fixed links that never change)</p>
+        {versions.map((version) => (
+          <div key={version.id} className="flex items-center gap-2 text-body-xs-regular">
+            <span className="min-w-0 flex-1 truncate text-primary" title={version.label}>
+              🏷 {version.label}
+            </span>
+            {version.url && (
+              <button
+                type="button"
+                className="text-accent-primary hover:underline"
+                onClick={() => void copy(version.url as string)}
+              >
+                Copy link
+              </button>
+            )}
+            <button
+              type="button"
+              disabled={isBusy}
+              className={version.url ? "text-danger-primary hover:underline" : "text-accent-primary hover:underline"}
+              onClick={() => void toggleVersionShare(version)}
+            >
+              {version.url ? "Stop" : "Share"}
+            </button>
+          </div>
+        ))}
+      </div>
+    ) : null;
 
   const handleStop = async () => {
     if (!page.id) return;
@@ -108,13 +172,18 @@ export const ShareToWebModal = observer(function ShareToWebModal(props: Props) {
             >
               Stop sharing
             </button>
+            {versionList}
           </div>
         ) : (
-          <p>
-            Create a secret link to a clean, read-only web version of{" "}
-            <span className="font-medium text-primary">{getPageName(page.name)}</span>, images included. Anyone with the
-            link can read it without logging in. Search engines won&apos;t index it, and you can stop sharing any time.
-          </p>
+          <div>
+            <p>
+              Create a secret link to a clean, read-only web version of{" "}
+              <span className="font-medium text-primary">{getPageName(page.name)}</span>, images included. Anyone with
+              the link can read it without logging in. Search engines won&apos;t index it, and you can stop sharing any
+              time.
+            </p>
+            {versionList}
+          </div>
         )
       }
     />

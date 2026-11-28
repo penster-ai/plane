@@ -61,6 +61,8 @@ export type TPageVersion = {
   description_html?: string | null;
   description_json?: object;
   id: string;
+  /** (penster) name of a saved version; named versions are kept forever */
+  label?: string | null;
   last_saved_at: string;
   owned_by: string;
   page: string;

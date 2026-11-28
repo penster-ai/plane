@@ -19,8 +19,10 @@ import type { TPageVersion } from "@plane/types";
 import { renderFormattedDate, renderFormattedTime } from "@plane/utils";
 // helpers
 import type { EPageStoreType } from "@/hooks/store";
+import { usePage } from "@/hooks/store";
 // local imports
 import type { TVersionEditorProps } from "./editor";
+import { PageVersionDiff } from "./version-diff";
 
 type Props = {
   activeVersion: string | null;
@@ -49,6 +51,16 @@ export const PageVersionsMainContent = observer(function PageVersionsMainContent
   // translation
   const { t } = useTranslation();
   const [isRetrying, setIsRetrying] = useState(false);
+  // (penster) compare the selected version with the page as it is now
+  const [isComparing, setIsComparing] = useState(false);
+  const page = usePage({ pageId, storeType });
+  const currentHTML = () => {
+    try {
+      return page?.editor?.editorRef?.getDocument().html ?? page?.description_html ?? "";
+    } catch {
+      return page?.description_html ?? "";
+    }
+  };
 
   const {
     data: versionDetails,
@@ -62,21 +74,21 @@ export const PageVersionsMainContent = observer(function PageVersionsMainContent
   const handleRestoreVersion = async () => {
     if (!restoreEnabled) return;
     setIsRestoring(true);
-    await handleRestore(versionDetails?.description_html ?? "<p></p>")
-      .then(() => {
-        setToast({
-          type: "success",
-          title: t("page_navigation_pane.tabs.version_history.restore_success"),
-        });
-        handleClose();
-      })
-      .catch(() =>
-        setToast({
-          type: "error",
-          title: t("page_navigation_pane.tabs.version_history.restore_failed"),
-        })
-      )
-      .finally(() => setIsRestoring(false));
+    try {
+      await handleRestore(versionDetails?.description_html ?? "<p></p>");
+      setToast({
+        type: "success",
+        title: t("page_navigation_pane.tabs.version_history.restore_success"),
+      });
+      handleClose();
+    } catch {
+      setToast({
+        type: "error",
+        title: t("page_navigation_pane.tabs.version_history.restore_failed"),
+      });
+    } finally {
+      setIsRestoring(false);
+    }
   };
 
   const handleRetry = async () => {
@@ -113,6 +125,11 @@ export const PageVersionsMainContent = observer(function PageVersionsMainContent
                   ? `${renderFormattedDate(versionDetails.last_saved_at)} ${renderFormattedTime(versionDetails.last_saved_at)}`
                   : t("page_navigation_pane.tabs.version_history.loading_details")}
               </h6>
+              {versionDetails?.label && (
+                <span className="rounded-sm bg-layer-2 px-2 py-0.5 text-caption-md-medium text-primary">
+                  🏷 {versionDetails.label}
+                </span>
+              )}
               <Badge
                 variant="brand"
                 size="sm"
@@ -120,21 +137,44 @@ export const PageVersionsMainContent = observer(function PageVersionsMainContent
                 label={t("page_navigation_pane.tabs.version_history.view_only")}
               />
             </div>
-            {restoreEnabled && (
-              <Button
-                variant="primary"
-                size="sm"
-                stretch="auto"
-                label={
-                  isRestoring ? t("page_navigation_pane.tabs.version_history.restoring") : t("common.actions.restore")
-                }
-                onClick={() => void handleRestoreVersion()}
-                loading={isRestoring}
-              />
-            )}
+            <div className="flex items-center gap-2">
+              {versionDetails && (
+                <Button
+                  variant={isComparing ? "secondary" : "ghost"}
+                  size="sm"
+                  stretch="auto"
+                  label={isComparing ? "Show version" : "Compare with current"}
+                  onClick={() => setIsComparing((v) => !v)}
+                />
+              )}
+              {restoreEnabled && (
+                <Button
+                  variant="primary"
+                  size="sm"
+                  stretch="auto"
+                  label={
+                    isRestoring ? t("page_navigation_pane.tabs.version_history.restoring") : t("common.actions.restore")
+                  }
+                  onClick={() => void handleRestoreVersion()}
+                  loading={isRestoring}
+                />
+              )}
+            </div>
           </div>
           <div className="vertical-scrollbar scrollbar-sm h-full overflow-y-scroll pt-8">
-            <VersionEditor activeVersion={activeVersion} storeType={storeType} versionDetails={versionDetails} />
+            {isComparing && versionDetails ? (
+              <PageVersionDiff
+                beforeHTML={versionDetails.description_html ?? ""}
+                afterHTML={currentHTML()}
+                beforeLabel={
+                  versionDetails.label ??
+                  `${renderFormattedDate(versionDetails.last_saved_at)} ${renderFormattedTime(versionDetails.last_saved_at)}`
+                }
+                afterLabel="the current page"
+              />
+            ) : (
+              <VersionEditor activeVersion={activeVersion} storeType={storeType} versionDetails={versionDetails} />
+            )}
           </div>
         </>
       )}

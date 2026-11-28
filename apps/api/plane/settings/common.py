@@ -112,6 +112,7 @@ INSTALLED_APPS = [
     "plane.license",
     "plane.api",
     "plane.authentication",
+    "plane.penster",  # Penster fork additions (own migrations)
     # Third-party things
     "rest_framework",
     "corsheaders",

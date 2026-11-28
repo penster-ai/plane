@@ -159,6 +159,13 @@ class PageDetailSerializer(PageSerializer):
 
 
 class PageVersionSerializer(BaseSerializer):
+    # (penster) name of the version, if someone saved / named it
+    label = serializers.SerializerMethodField()
+
+    def get_label(self, obj):
+        info = getattr(obj, "penster_label", None)  # missing reverse one-to-one raises an AttributeError subclass
+        return info.label if info and info.deleted_at is None else None
+
     class Meta:
         model = PageVersion
         fields = [
@@ -167,6 +174,7 @@ class PageVersionSerializer(BaseSerializer):
             "page",
             "last_saved_at",
             "owned_by",
+            "label",
             "created_at",
             "updated_at",
             "created_by",
@@ -176,6 +184,13 @@ class PageVersionSerializer(BaseSerializer):
 
 
 class PageVersionDetailSerializer(BaseSerializer):
+    # (penster) name of the version, if someone saved / named it
+    label = serializers.SerializerMethodField()
+
+    def get_label(self, obj):
+        info = getattr(obj, "penster_label", None)  # missing reverse one-to-one raises an AttributeError subclass
+        return info.label if info and info.deleted_at is None else None
+
     class Meta:
         model = PageVersion
         fields = [
@@ -187,6 +202,7 @@ class PageVersionDetailSerializer(BaseSerializer):
             "description_html",
             "description_json",
             "owned_by",
+            "label",
             "created_at",
             "updated_at",
             "created_by",

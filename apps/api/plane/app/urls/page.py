@@ -4,6 +4,14 @@
 
 from django.urls import path
 
+from plane.penster.views import (
+    PageCommentDetailEndpoint,
+    PageCommentEndpoint,
+    PageCommentReactionEndpoint,
+    PageVersionLabelEndpoint,
+    PageVersionSaveEndpoint,
+)
+
 
 from plane.app.views import (
     PageViewSet,
@@ -33,6 +41,32 @@ urlpatterns = [
         "workspaces/<str:slug>/projects/<uuid:project_id>/pages/<uuid:page_id>/discard-if-empty/",
         PageDiscardIfEmptyEndpoint.as_view(),
         name="project-pages-discard-if-empty",
+    ),
+    # (penster) page discussion + named versions
+    path(
+        "workspaces/<str:slug>/projects/<uuid:project_id>/pages/<uuid:page_id>/comments/",
+        PageCommentEndpoint.as_view(),
+        name="penster-page-comments",
+    ),
+    path(
+        "workspaces/<str:slug>/projects/<uuid:project_id>/pages/<uuid:page_id>/comments/<uuid:comment_id>/",
+        PageCommentDetailEndpoint.as_view(),
+        name="penster-page-comment-detail",
+    ),
+    path(
+        "workspaces/<str:slug>/projects/<uuid:project_id>/pages/<uuid:page_id>/comments/<uuid:comment_id>/reactions/",
+        PageCommentReactionEndpoint.as_view(),
+        name="penster-page-comment-reactions",
+    ),
+    path(
+        "workspaces/<str:slug>/projects/<uuid:project_id>/pages/<uuid:page_id>/versions/save/",
+        PageVersionSaveEndpoint.as_view(),
+        name="penster-page-version-save",
+    ),
+    path(
+        "workspaces/<str:slug>/projects/<uuid:project_id>/pages/<uuid:page_id>/versions/<uuid:version_id>/label/",
+        PageVersionLabelEndpoint.as_view(),
+        name="penster-page-version-label",
     ),
     path(
         "workspaces/<str:slug>/projects/<uuid:project_id>/pages-summary/",

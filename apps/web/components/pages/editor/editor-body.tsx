@@ -42,6 +42,7 @@ import { useEditorFlagging } from "@/hooks/use-editor-flagging";
 import type { TPageInstance } from "@/store/pages/base-page";
 // local imports
 import { PageContentLoader } from "../loaders/page-content-loader";
+import { PageDiscussion } from "../page-discussion";
 import { SubPagesPanel } from "../sub-pages";
 import { PageEditorHeaderRoot } from "./header";
 import { PageContentBrowser } from "./summary";
@@ -315,6 +316,15 @@ export const PageEditorBody = observer(function PageEditorBody(props: Props) {
               pageId={pageId}
               pageAccess={page.access}
               canCreate={!!page.canCurrentUserEditPage && !page.archived_at}
+              className={cn(blockWidthClassName, "px-page-x pb-6")}
+            />
+          )}
+          {storeType === EPageStoreType.PROJECT && projectId && (
+            <PageDiscussion
+              workspaceSlug={workspaceSlug}
+              projectId={projectId}
+              pageId={pageId}
+              isArchived={!!page.archived_at}
               className={cn(blockWidthClassName, "px-page-x pb-64")}
             />
           )}

@@ -32,7 +32,15 @@ def track_page_version(page_id, existing_instance, user_id):
         # Create a version if description_html is updated
         if current_instance.get("description_html") != page.description_html:
             # Fetch the latest page version
-            page_version = PageVersion.objects.filter(page_id=page_id).order_by("-last_saved_at").first()
+            # (penster) named versions are frozen: never merge new edits into them
+            page_version = (
+                PageVersion.objects.filter(page_id=page_id, penster_label__isnull=True)
+                .order_by("-last_saved_at")
+                .first()
+            )
+            latest_any = PageVersion.objects.filter(page_id=page_id).order_by("-last_saved_at").first()
+            if latest_any and page_version and latest_any.id != page_version.id:
+                page_version = None  # a named version was saved since: start a new session version
 
             # Get the latest page version if it exists and is owned by the user
             if (
@@ -69,9 +77,11 @@ def track_page_version(page_id, existing_instance, user_id):
                     sub_pages_data=sub_pages,
                 )
             # If page versions are greater than 20 delete the oldest one
-            if PageVersion.objects.filter(page_id=page_id).count() > 20:
+            # (penster) named versions don't count and are never deleted
+            unnamed = PageVersion.objects.filter(page_id=page_id, penster_label__isnull=True)
+            if unnamed.count() > 20:
                 # Delete the old page version
-                PageVersion.objects.filter(page_id=page_id).order_by("last_saved_at").first().delete()
+                unnamed.order_by("last_saved_at").first().delete()
 
         return
     except Page.DoesNotExist:
