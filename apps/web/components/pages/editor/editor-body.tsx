@@ -36,12 +36,13 @@ import { useParseEditorContent } from "@/hooks/use-parse-editor-content";
 import type { TCustomEventHandlers } from "@/hooks/use-realtime-page-events";
 import { useRealtimePageEvents } from "@/hooks/use-realtime-page-events";
 import type { TExtendedEditorExtensionsConfig } from "@/hooks/pages";
-import type { EPageStoreType } from "@/hooks/store";
+import { EPageStoreType } from "@/hooks/store";
 import { useEditorFlagging } from "@/hooks/use-editor-flagging";
 // store
 import type { TPageInstance } from "@/store/pages/base-page";
 // local imports
 import { PageContentLoader } from "../loaders/page-content-loader";
+import { SubPagesPanel } from "../sub-pages";
 import { PageEditorHeaderRoot } from "./header";
 import { PageContentBrowser } from "./summary";
 import { EditorAIMenu } from "./ai/menu";
@@ -281,7 +282,7 @@ export const PageEditorBody = observer(function PageEditorBody(props: Props) {
             handleEditorReady={handleEditorReady}
             ref={editorForwardRef}
             titleRef={titleEditorRef}
-            containerClassName="h-full p-0 pb-64"
+            containerClassName={cn("h-full p-0", storeType === EPageStoreType.PROJECT ? "pb-6" : "pb-64")}
             displayConfig={displayConfig}
             getEditorMetaData={getEditorMetaData}
             mentionHandler={{
@@ -307,6 +308,16 @@ export const PageEditorBody = observer(function PageEditorBody(props: Props) {
             extendedEditorProps={extendedEditorProps}
             isFetchingFallbackBinary={isFetchingFallbackBinary}
           />
+          {storeType === EPageStoreType.PROJECT && projectId && (
+            <SubPagesPanel
+              workspaceSlug={workspaceSlug}
+              projectId={projectId}
+              pageId={pageId}
+              pageAccess={page.access}
+              canCreate={!!page.canCurrentUserEditPage && !page.archived_at}
+              className={cn(blockWidthClassName, "px-page-x pb-64")}
+            />
+          )}
         </div>
       </div>
     </Row>

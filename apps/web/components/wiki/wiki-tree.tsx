@@ -30,12 +30,27 @@ const projectPageService = new ProjectPageService();
 
 export const wikiTreeKey = (projectId: string) => `WIKI_TREE_${projectId}`;
 
-/** Creates a page in the Wiki project (optionally inside another page), whatever project is open. */
-export const createWikiPage = (workspaceSlug: string, projectId: string, parentId: string | null) =>
+/** Creates a page in a project (optionally inside another page; a sub-page keeps its parent's access). */
+export const createWikiPage = (
+  workspaceSlug: string,
+  projectId: string,
+  parentId: string | null,
+  access: EPageAccess = EPageAccess.PUBLIC
+) =>
   projectPageService.create(workspaceSlug, projectId, {
-    access: EPageAccess.PUBLIC,
+    access,
     parent: parentId,
   } as Partial<TPage>);
+
+/** The project's page hierarchy, shared (one request) by the sidebar, the pages list and the "Pages inside" panel. */
+export const usePageTree = (workspaceSlug: string | undefined, projectId: string | undefined) => {
+  const { data, mutate } = useSWR(
+    workspaceSlug && projectId ? wikiTreeKey(projectId) : null,
+    () => pageTreeService.fetchTree(workspaceSlug as string, projectId as string),
+    { refreshInterval: 30000, revalidateOnFocus: true }
+  );
+  return { nodes: data ?? [], mutate, isLoaded: data !== undefined };
+};
 
 export const wikiPagePath = (workspaceSlug: string, projectId: string, pageId: string) =>
   `/${workspaceSlug}/projects/${projectId}/pages/${pageId}`;
@@ -64,11 +79,24 @@ type Props = {
   projectId: string;
   activePageId?: string;
   canCreate: boolean;
+  /** show only the pages inside this page (pages list rows) */
+  rootId?: string;
+  /** indent of the first level */
+  baseDepth?: number;
+};
+
+const findItem = (items: TWikiTreeItem[], id: string): TWikiTreeItem | undefined => {
+  for (const item of items) {
+    if (item.id === id) return item;
+    const found = findItem(item.children, id);
+    if (found) return found;
+  }
+  return undefined;
 };
 
 /** Folder tree of the workspace Wiki (sidebar): pages inside pages, drag to move, + to add a sub-page. */
 export const WikiTree = observer(function WikiTree(props: Props) {
-  const { workspaceSlug, projectId, activePageId, canCreate } = props;
+  const { workspaceSlug, projectId, activePageId, canCreate, rootId, baseDepth = 0 } = props;
   const router = useAppRouter();
   const { getPageById } = usePageStore(EPageStoreType.PROJECT);
   const [expanded, setExpanded] = useState<string[]>(() => readExpanded());
@@ -76,12 +104,11 @@ export const WikiTree = observer(function WikiTree(props: Props) {
   const [dropTarget, setDropTarget] = useState<TDropTarget>(null);
   const [isCreating, setIsCreating] = useState(false);
 
-  const { data: nodes = [], mutate } = useSWR(
-    workspaceSlug && projectId ? wikiTreeKey(projectId) : null,
-    () => pageTreeService.fetchTree(workspaceSlug, projectId),
-    { refreshInterval: 30000, revalidateOnFocus: true }
-  );
-  const tree = useMemo(() => buildTree(nodes), [nodes]);
+  const { nodes, mutate } = usePageTree(workspaceSlug, projectId);
+  const tree = useMemo(() => {
+    const all = buildTree(nodes);
+    return rootId ? (findItem(all, rootId)?.children ?? []) : all;
+  }, [nodes, rootId]);
 
   // refresh when the open page changes (new pages, renames) and reveal it in the tree
   useEffect(() => {
@@ -109,7 +136,13 @@ export const WikiTree = observer(function WikiTree(props: Props) {
     if (isCreating) return;
     setIsCreating(true);
     try {
-      const page = await createWikiPage(workspaceSlug, projectId, parentId);
+      const parentAccess = nodes.find((n) => n.id === parentId)?.access;
+      const page = await createWikiPage(
+        workspaceSlug,
+        projectId,
+        parentId,
+        parentAccess === EPageAccess.PRIVATE ? EPageAccess.PRIVATE : EPageAccess.PUBLIC
+      );
       if (!page?.id) throw new Error("not created");
       if (parentId && !expanded.includes(parentId)) toggle(parentId);
       await mutate();
@@ -211,7 +244,7 @@ export const WikiTree = observer(function WikiTree(props: Props) {
               "opacity-50": dragId === item.id,
             }
           )}
-          style={{ paddingLeft: 4 + depth * 14 }}
+          style={{ paddingLeft: 4 + (baseDepth + depth) * 14 }}
         >
           {target === "before" && <span className="absolute inset-x-0 top-0 h-0.5 bg-accent-primary" />}
           {target === "after" && <span className="absolute inset-x-0 bottom-0 h-0.5 bg-accent-primary" />}
@@ -248,14 +281,14 @@ export const WikiTree = observer(function WikiTree(props: Props) {
 
   return (
     <div className="flex flex-col gap-px">
-      {tree.length === 0 ? (
+      {tree.length === 0 && rootId ? null : tree.length === 0 ? (
         <p className="px-2 py-1.5 text-body-xs-regular text-tertiary">
           No pages yet. Use + to create one, then + on a page to put pages inside it.
         </p>
       ) : (
         tree.map((item) => renderItem(item, 0))
       )}
-      {dragId && (
+      {dragId && !rootId && (
         <div
           onDragOver={(e) => {
             e.preventDefault();
