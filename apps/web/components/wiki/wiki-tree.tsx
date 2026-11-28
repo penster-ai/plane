@@ -18,6 +18,7 @@ import { cn } from "@plane/utils";
 import { EPageStoreType, usePageStore } from "@/hooks/store";
 import { useAppRouter } from "@/hooks/use-app-router";
 // services
+import { ProjectPageService } from "@/services/page";
 import { PageTreeService } from "@/services/page/page-tree.service";
 import type { TPageTreeNode } from "@/services/page/page-tree.service";
 // local imports
@@ -25,6 +26,19 @@ import type { TWikiTreeItem } from "./helpers";
 import { ancestorIds, buildTree, isSelfOrDescendant, sortOrderBetween } from "./helpers";
 
 const pageTreeService = new PageTreeService();
+const projectPageService = new ProjectPageService();
+
+export const wikiTreeKey = (projectId: string) => `WIKI_TREE_${projectId}`;
+
+/** Creates a page in the Wiki project (optionally inside another page), whatever project is open. */
+export const createWikiPage = (workspaceSlug: string, projectId: string, parentId: string | null) =>
+  projectPageService.create(workspaceSlug, projectId, {
+    access: EPageAccess.PUBLIC,
+    parent: parentId,
+  } as Partial<TPage>);
+
+export const wikiPagePath = (workspaceSlug: string, projectId: string, pageId: string) =>
+  `/${workspaceSlug}/projects/${projectId}/pages/${pageId}`;
 const EXPANDED_KEY = "penster_wiki_expanded";
 
 type TDropTarget = { id: string | null; position: "before" | "inside" | "after" } | null;
@@ -49,20 +63,21 @@ type Props = {
   workspaceSlug: string;
   projectId: string;
   activePageId?: string;
+  canCreate: boolean;
 };
 
-/** Folder tree of the workspace Wiki: pages inside pages, drag to move, + to add a sub-page. */
+/** Folder tree of the workspace Wiki (sidebar): pages inside pages, drag to move, + to add a sub-page. */
 export const WikiTree = observer(function WikiTree(props: Props) {
-  const { workspaceSlug, projectId, activePageId } = props;
+  const { workspaceSlug, projectId, activePageId, canCreate } = props;
   const router = useAppRouter();
-  const { createPage, getPageById, canCurrentUserCreatePage } = usePageStore(EPageStoreType.PROJECT);
+  const { getPageById } = usePageStore(EPageStoreType.PROJECT);
   const [expanded, setExpanded] = useState<string[]>(() => readExpanded());
   const [dragId, setDragId] = useState<string | null>(null);
   const [dropTarget, setDropTarget] = useState<TDropTarget>(null);
   const [isCreating, setIsCreating] = useState(false);
 
   const { data: nodes = [], mutate } = useSWR(
-    workspaceSlug && projectId ? `WIKI_TREE_${projectId}` : null,
+    workspaceSlug && projectId ? wikiTreeKey(projectId) : null,
     () => pageTreeService.fetchTree(workspaceSlug, projectId),
     { refreshInterval: 30000, revalidateOnFocus: true }
   );
@@ -88,13 +103,13 @@ export const WikiTree = observer(function WikiTree(props: Props) {
     writeExpanded(next);
   };
 
-  const pagePath = (id: string) => `/${workspaceSlug}/projects/${projectId}/pages/${id}`;
+  const pagePath = (id: string) => wikiPagePath(workspaceSlug, projectId, id);
 
   const handleCreate = async (parentId: string | null) => {
     if (isCreating) return;
     setIsCreating(true);
     try {
-      const page = await createPage({ access: EPageAccess.PUBLIC, parent: parentId } as Partial<TPage>);
+      const page = await createWikiPage(workspaceSlug, projectId, parentId);
       if (!page?.id) throw new Error("not created");
       if (parentId && !expanded.includes(parentId)) toggle(parentId);
       await mutate();
@@ -189,7 +204,7 @@ export const WikiTree = observer(function WikiTree(props: Props) {
             void handleDrop(dropTarget);
           }}
           className={cn(
-            "group relative flex h-7 items-center gap-1 rounded-sm pr-1 text-body-xs-regular text-secondary hover:bg-layer-transparent-hover",
+            "group relative flex h-7 items-center gap-1.5 rounded-md pr-1 text-body-xs-medium text-secondary hover:bg-layer-transparent-hover",
             {
               "bg-layer-transparent-active text-primary": isActive,
               "outline outline-1 outline-accent-strong": target === "inside",
@@ -214,7 +229,7 @@ export const WikiTree = observer(function WikiTree(props: Props) {
             {item.access === 1 ? "🔒 " : ""}
             {name || "Untitled"}
           </Link>
-          {canCurrentUserCreatePage && (
+          {canCreate && (
             <button
               type="button"
               aria-label="Add a page inside"
@@ -232,49 +247,32 @@ export const WikiTree = observer(function WikiTree(props: Props) {
   };
 
   return (
-    <aside className="flex h-full w-64 flex-shrink-0 flex-col border-r border-subtle bg-surface-1">
-      <div className="flex h-11 flex-shrink-0 items-center justify-between px-3">
-        <Link href={`/${workspaceSlug}/projects/${projectId}/pages`} className="text-body-sm-semibold text-primary">
-          📚 Wiki
-        </Link>
-        {canCurrentUserCreatePage && (
-          <button
-            type="button"
-            className="rounded-sm px-1.5 text-body-xs-medium text-secondary hover:bg-layer-transparent-hover hover:text-primary"
-            onClick={() => void handleCreate(null)}
-            disabled={isCreating}
-          >
-            + New page
-          </button>
-        )}
-      </div>
-      <div className="vertical-scrollbar scrollbar-sm flex-1 overflow-y-auto px-2 pb-4">
-        {tree.length === 0 ? (
-          <p className="px-2 py-4 text-body-xs-regular text-tertiary">
-            No pages yet. Create one, then use + on a page to put pages inside it.
-          </p>
-        ) : (
-          tree.map((item) => renderItem(item, 0))
-        )}
-        {dragId && (
-          <div
-            onDragOver={(e) => {
-              e.preventDefault();
-              if (dropTarget?.id !== null) setDropTarget({ id: null, position: "inside" });
-            }}
-            onDrop={(e) => {
-              e.preventDefault();
-              void handleDrop({ id: null, position: "inside" });
-            }}
-            className={cn(
-              "mt-2 rounded-sm border border-dashed border-subtle px-2 py-2 text-center text-body-xs-regular text-tertiary",
-              { "border-accent-strong text-primary": dropTarget?.id === null }
-            )}
-          >
-            Move to top level
-          </div>
-        )}
-      </div>
-    </aside>
+    <div className="flex flex-col gap-px">
+      {tree.length === 0 ? (
+        <p className="px-2 py-1.5 text-body-xs-regular text-tertiary">
+          No pages yet. Use + to create one, then + on a page to put pages inside it.
+        </p>
+      ) : (
+        tree.map((item) => renderItem(item, 0))
+      )}
+      {dragId && (
+        <div
+          onDragOver={(e) => {
+            e.preventDefault();
+            if (dropTarget?.id !== null) setDropTarget({ id: null, position: "inside" });
+          }}
+          onDrop={(e) => {
+            e.preventDefault();
+            void handleDrop({ id: null, position: "inside" });
+          }}
+          className={cn(
+            "mt-2 rounded-sm border border-dashed border-subtle px-2 py-2 text-center text-body-xs-regular text-tertiary",
+            { "border-accent-strong text-primary": dropTarget?.id === null }
+          )}
+        >
+          Move to top level
+        </div>
+      )}
+    </div>
   );
 });
