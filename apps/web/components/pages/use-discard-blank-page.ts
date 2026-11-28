@@ -5,10 +5,13 @@
  */
 
 import { useEffect, useRef } from "react";
+import { unset } from "lodash-es";
+import { runInAction } from "mobx";
 import { mutate } from "swr";
 import { EPageStoreType, usePageStore } from "@/hooks/store";
 import { useUser } from "@/hooks/store/user";
 import { PageTreeService } from "@/services/page/page-tree.service";
+import type { TPageTreeNode } from "@/services/page/page-tree.service";
 import type { TPageInstance } from "@/store/pages/base-page";
 import { wikiTreeKey } from "@/components/wiki/wiki-tree";
 
@@ -39,7 +42,8 @@ export const useDiscardBlankPageOnLeave = (
   page: TPageInstance | undefined
 ) => {
   const { data: currentUser } = useUser();
-  const { getPageById, removePage } = usePageStore(EPageStoreType.PROJECT);
+  const pageStore = usePageStore(EPageStoreType.PROJECT);
+  const { getPageById } = pageStore;
   const touched = useRef(false);
   const userId = useRef<string | undefined>(undefined);
   userId.current = currentUser?.id;
@@ -65,8 +69,12 @@ export const useDiscardBlankPageOnLeave = (
         try {
           const result = await pageTreeService.discardIfEmpty(workspaceSlug, projectId, pageId);
           if (!result?.discarded) return;
-          await removePage({ pageId, shouldSync: false });
-          await mutate(wikiTreeKey(projectId));
+          // already deleted on the server: drop it from the sidebar tree and the pages list right away
+          // (the store's removePage would call the delete API again)
+          await mutate(wikiTreeKey(projectId), (nodes?: TPageTreeNode[]) => nodes?.filter((n) => n.id !== pageId), {
+            revalidate: true,
+          });
+          runInAction(() => unset(pageStore.data, [pageId]));
         } catch {
           // not discarded: the page simply stays
         }
