@@ -4,7 +4,7 @@
  * See the LICENSE file for details.
  */
 
-import { isWikiProject } from "@/components/wiki/helpers";
+import { hasOwnSidebarSection } from "@/components/wiki/helpers";
 import { useState, useRef, useEffect } from "react";
 import { combine } from "@atlaskit/pragmatic-drag-and-drop/combine";
 import { autoScrollForElements } from "@atlaskit/pragmatic-drag-and-drop-auto-scroll/element";
@@ -51,8 +51,8 @@ export const SidebarProjectsList = observer(function SidebarProjectsList() {
   const { isExtendedProjectSidebarOpened, toggleExtendedProjectSidebar } = useAppTheme();
 
   const { loader, getPartialProjectById, joinedProjectIds: allJoinedProjects, updateProjectView } = useProject();
-  // the Wiki project has its own sidebar entry
-  const joinedProjects = allJoinedProjects.filter((id) => !isWikiProject(getPartialProjectById(id)));
+  // the Wiki and HRMS projects have their own sidebar sections
+  const joinedProjects = allJoinedProjects.filter((id) => !hasOwnSidebarSection(getPartialProjectById(id)));
   // router params
   const { workspaceSlug } = useParams();
   const pathname = usePathname();

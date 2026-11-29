@@ -13,6 +13,19 @@ export const WIKI_PROJECT_IDENTIFIER = "WIKI";
 export const isWikiProject = (project: { identifier?: string | null } | undefined | null) =>
   project?.identifier?.toUpperCase() === WIKI_PROJECT_IDENTIFIER;
 
+/**
+ * The workspace HRMS is backed by the project with this identifier. It is a restricted project: only its members
+ * see it (workspace admins included), and only its admins can add people (Settings > Members).
+ */
+export const HRMS_PROJECT_IDENTIFIER = "HRMS";
+
+export const isHrmsProject = (project: { identifier?: string | null } | undefined | null) =>
+  project?.identifier?.toUpperCase() === HRMS_PROJECT_IDENTIFIER;
+
+/** Projects with their own sidebar section instead of an entry in the projects list. */
+export const hasOwnSidebarSection = (project: { identifier?: string | null } | undefined | null) =>
+  isWikiProject(project) || isHrmsProject(project);
+
 export type TWikiTreeItem = TPageTreeNode & { children: TWikiTreeItem[] };
 
 /** Flat nodes -> sorted tree. */

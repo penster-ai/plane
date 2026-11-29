@@ -19,6 +19,7 @@ from rest_framework.permissions import AllowAny
 
 # Module imports
 from .base import BaseViewSet, BaseAPIView
+from plane.penster.restricted import is_restricted
 from plane.app.serializers import (
     ProjectMemberInviteSerializer,
     ProjectMemberInvitePublicSerializer,
@@ -149,9 +150,15 @@ class UserProjectInvitationsViewset(BaseViewSet):
         workspace_member = WorkspaceMember.objects.get(member=request.user, workspace__slug=slug, is_active=True)
 
         # Get all the projects
-        projects = Project.objects.filter(id__in=project_ids, workspace__slug=slug).only("id", "network")
+        projects = Project.objects.filter(id__in=project_ids, workspace__slug=slug).only("id", "network", "identifier")
         # Check if user has permission to join each project
         for project in projects:
+            # Penster: nobody joins a restricted project (HRMS) on their own; a project admin adds them
+            if is_restricted(project):
+                return Response(
+                    {"error": "Ask an admin of this project to add you."},
+                    status=status.HTTP_403_FORBIDDEN,
+                )
             if project.network == ProjectNetwork.SECRET.value and workspace_member.role != ROLE.ADMIN.value:
                 return Response(
                     {"error": "Only workspace admins can join private project"},

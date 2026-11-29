@@ -16,6 +16,7 @@ from rest_framework import status
 from rest_framework.response import Response
 
 # Module imports
+from plane.penster.restricted import hide_restricted
 from plane.app.permissions import ROLE, ProjectMemberPermission, allow_permission
 from plane.app.serializers import (
     DeployBoardSerializer,
@@ -128,6 +129,9 @@ class ProjectViewSet(BaseViewSet):
                 | Q(network=2)
             )
 
+        # Penster: restricted projects (HRMS) are hidden from non-members, workspace admins included
+        projects = hide_restricted(projects, request.user)
+
         if request.GET.get("per_page", False) and request.GET.get("cursor", False):
             return self.paginate(
                 order_by=sanitize_order_by(
@@ -221,6 +225,7 @@ class ProjectViewSet(BaseViewSet):
                 )
                 | Q(network=2)
             )
+        projects = hide_restricted(projects, request.user)
         return Response(projects, status=status.HTTP_200_OK)
 
     @allow_permission(allowed_roles=[ROLE.ADMIN, ROLE.MEMBER, ROLE.GUEST], level="WORKSPACE")

@@ -14,6 +14,7 @@ import { SidebarFavoritesMenu } from "@/components/workspace/sidebar/favorites/f
 import { SidebarProjectsList } from "@/components/workspace/sidebar/projects-list";
 import { SidebarQuickActions } from "@/components/workspace/sidebar/quick-actions";
 import { SidebarMenuItems } from "@/components/workspace/sidebar/sidebar-menu-items";
+import { SidebarHrmsSection } from "@/components/wiki/sidebar-hrms-section";
 import { SidebarWikiSection } from "@/components/wiki/sidebar-wiki-section";
 // hooks
 import { useFavorite } from "@/hooks/store/use-favorite";
@@ -37,6 +38,8 @@ export const AppSidebar = observer(function AppSidebar() {
       <SidebarMenuItems />
       {/* Wiki (Penster fork) */}
       <SidebarWikiSection />
+      {/* HRMS: only for members of the HRMS project (Penster fork) */}
+      <SidebarHrmsSection />
       {/* Favorites Menu */}
       {canPerformWorkspaceMemberActions && !isFavoriteEmpty && <SidebarFavoritesMenu />}
       {/* Projects List */}

@@ -15,6 +15,7 @@ from rest_framework import status
 from rest_framework.response import Response
 
 # Module imports
+from plane.penster.restricted import hide_restricted
 from plane.app.permissions import WorkSpaceAdminPermission
 from plane.app.serializers import AnalyticViewSerializer
 from plane.app.views.base import BaseAPIView, BaseViewSet
@@ -439,6 +440,7 @@ class ProjectStatsEndpoint(BaseAPIView):
             if role == ROLE.MEMBER.value:
                 visible |= Q(network=2)
             projects = projects.filter(visible)
+        projects = hide_restricted(projects, request.user)  # Penster: HRMS stays out of analytics
         if project_ids:
             projects = projects.filter(id__in=project_ids.split(","))
 
