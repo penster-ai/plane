@@ -14,6 +14,8 @@ import { CodeBlockComponent } from "./code-block-node-view";
 
 const lowlight = createLowlight(common);
 lowlight.register("ts", ts);
+// mermaid blocks are drawn as diagrams; keep their source unhighlighted
+lowlight.registerAlias({ plaintext: ["mermaid"] });
 
 export const CustomCodeBlockExtension = CodeBlockLowlight.extend({
   addNodeView() {

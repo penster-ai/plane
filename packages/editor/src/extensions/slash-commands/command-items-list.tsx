@@ -13,6 +13,7 @@ import {
   H4Outline,
   H5Outline,
   H6Outline,
+  HierarchyOutline,
   ImageOutline,
   ListOutline,
   MinusSquareOutline,
@@ -180,6 +181,25 @@ export const getSlashCommandFilteredSections =
             command: ({ editor, range }) => editor.chain().focus().deleteRange(range).toggleCodeBlock().run(),
           },
           {
+            commandKey: "code",
+            key: "mermaid",
+            title: "Mermaid diagram",
+            description: "Draw a flowchart, sequence or other diagram from text.",
+            searchTerms: ["mermaid", "diagram", "flowchart", "chart", "sequence", "graph"],
+            icon: <HierarchyOutline className="size-3.5" />,
+            command: ({ editor, range }) =>
+              editor
+                .chain()
+                .focus()
+                .deleteRange(range)
+                .setCodeBlock({ language: "mermaid" })
+                .insertContent({
+                  type: "text",
+                  text: "flowchart LR\n  A[Start] --> B{Decision}\n  B -->|Yes| C[Do it]\n  B -->|No| D[Skip]",
+                })
+                .run(),
+          },
+          {
             commandKey: "callout",
             key: "callout",
             title: "Callout",
@@ -318,6 +338,7 @@ export const getSlashCommandFilteredSections =
       }
     });
 
+    // oxlint-disable-next-line no-map-spread -- upstream code; a handful of sections per keystroke
     const filteredSlashSections = SLASH_COMMAND_SECTIONS.map((section) => ({
       ...section,
       items: section.items.filter((item) => {
