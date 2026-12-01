@@ -12,6 +12,7 @@ import { useTranslation } from "@plane/i18n";
 import type { BreadcrumbNavigationItem } from "@plane/blocks/breadcrumb";
 import { Breadcrumbs, BreadcrumbNavigationSelect } from "@plane/blocks/breadcrumb";
 import { Header } from "@plane/blocks/layout";
+import type { TLogoProps } from "@plane/types";
 import { getPageName } from "@plane/utils";
 // components
 import { BreadcrumbLink } from "@/components/common/breadcrumb-link";
@@ -21,6 +22,9 @@ import { PageHeaderActions } from "@/components/pages/header/actions";
 import { PageSyncingBadge } from "@/components/pages/header/syncing-badge";
 import { CommonProjectBreadcrumbs } from "@/components/breadcrumbs/common";
 import { useProjectCrumbProps } from "@/components/breadcrumbs/use-project-crumb-props";
+import { ancestorIds } from "@/components/wiki/helpers";
+import { usePageTree, wikiPagePath } from "@/components/wiki/wiki-tree";
+import type { TPageTreeNode } from "@/services/page/page-tree.service";
 // hooks
 import { useProject } from "@/hooks/store/use-project";
 import { useAppRouter } from "@/hooks/use-app-router";
@@ -46,7 +50,14 @@ export const PageDetailsHeader = observer(function PageDetailsHeader() {
     pageId: pageId?.toString() ?? "",
     storeType,
   });
+  const { nodes: treeNodes } = usePageTree(workspaceSlug?.toString(), projectId?.toString());
   // derived values
+  // parent pages of a nested page, outermost first
+  const ancestors: TPageTreeNode[] = [];
+  for (const id of ancestorIds(treeNodes, pageId?.toString())) {
+    const node = treeNodes.find((n) => n.id === id);
+    if (node) ancestors.unshift(node);
+  }
   const projectPageIds = getCurrentProjectPageIds(projectId?.toString());
 
   const switcherOptions = projectPageIds
@@ -87,6 +98,24 @@ export const PageDetailsHeader = observer(function PageDetailsHeader() {
                 />
               }
             />
+            {ancestors.map((ancestor) => (
+              <Breadcrumbs.Item
+                key={ancestor.id}
+                component={
+                  <BreadcrumbLink
+                    label={getPageName(ancestor.name ?? undefined)}
+                    href={wikiPagePath(workspaceSlug?.toString() ?? "", projectId?.toString() ?? "", ancestor.id)}
+                    icon={
+                      <SwitcherIcon
+                        logo_props={(ancestor.logo_props ?? undefined) as TLogoProps | undefined}
+                        LabelIcon={PagesOutline}
+                        size={16}
+                      />
+                    }
+                  />
+                }
+              />
+            ))}
 
             <Breadcrumbs.Item
               component={
