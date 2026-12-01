@@ -27,6 +27,13 @@ export type TNotificationIssueLite = {
   state_group: string | undefined;
 };
 
+export type TNotificationPageLite = {
+  id: string | undefined;
+  name: string | undefined;
+  project: string | undefined;
+  comment_id: string | undefined;
+};
+
 export type TNotificationData = {
   issue: TNotificationIssueLite | undefined;
   issue_activity: {
@@ -38,6 +45,8 @@ export type TNotificationData = {
     new_value: string | undefined;
     old_value: string | undefined;
   };
+  // Penster: present on page discussion @mention notifications instead of issue/issue_activity.
+  page?: TNotificationPageLite;
 };
 
 export type TNotification = {
