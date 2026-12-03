@@ -6,6 +6,7 @@
 
 import React from "react";
 import { observer } from "mobx-react";
+import { LinkOutline } from "@makeplane/propel/icons";
 // plane imports
 import { EntityDetailWidgetSection } from "@plane/blocks/entity-detail";
 import { useTranslation } from "@plane/i18n";
@@ -13,6 +14,7 @@ import type { TIssueServiceType } from "@plane/types";
 // hooks
 import { useIssueDetail } from "@/hooks/store/use-issue-detail";
 // local imports
+import { IssueLinksActionButton } from "../links/quick-action-button";
 import { IssueAttachmentsCollapsibleContent } from "./content";
 import { IssueAttachmentActionButton } from "./quick-action-button";
 
@@ -46,13 +48,29 @@ export const AttachmentsCollapsible = observer(function AttachmentsCollapsible(p
       onToggle={() => toggleOpenWidget("attachments")}
       actions={
         !disabled ? (
-          <IssueAttachmentActionButton
-            workspaceSlug={workspaceSlug}
-            projectId={projectId}
-            issueId={issueId}
-            disabled={disabled}
-            issueServiceType={issueServiceType}
-          />
+          <div className="flex items-center gap-1">
+            <IssueLinksActionButton
+              issueServiceType={issueServiceType}
+              disabled={disabled}
+              tooltip="Add cloud link"
+              customButton={
+                <button
+                  type="button"
+                  aria-label="Add cloud link"
+                  className="grid size-6 place-items-center rounded text-tertiary transition-colors hover:bg-layer-1 hover:text-primary"
+                >
+                  <LinkOutline className="size-4" />
+                </button>
+              }
+            />
+            <IssueAttachmentActionButton
+              workspaceSlug={workspaceSlug}
+              projectId={projectId}
+              issueId={issueId}
+              disabled={disabled}
+              issueServiceType={issueServiceType}
+            />
+          </div>
         ) : undefined
       }
     >

@@ -6,11 +6,13 @@
 
 import { useCallback, useState } from "react";
 import { observer } from "mobx-react";
+import type { DropEvent, FileRejection } from "react-dropzone";
 import { useDropzone } from "react-dropzone";
 // plane web hooks
 import { useFileSize } from "@/hooks/use-file-size";
 // types
 import type { TAttachmentOperations } from "../issue-detail-widgets/attachments/helper";
+import { dropContainsFolder } from "../issue-detail-widgets/attachments/helper";
 
 type TAttachmentOperationsModal = Pick<TAttachmentOperations, "create">;
 
@@ -24,11 +26,18 @@ export const IssueAttachmentUpload = observer(function IssueAttachmentUpload(pro
   const { workspaceSlug, disabled = false, attachmentOperations } = props;
   // states
   const [isLoading, setIsLoading] = useState(false);
+  const [folderError, setFolderError] = useState(false);
   // file size
   const { maxFileSize } = useFileSize();
 
   const onDrop = useCallback(
-    (acceptedFiles: File[]) => {
+    (acceptedFiles: File[], _fileRejections: FileRejection[], event: DropEvent) => {
+      if (dropContainsFolder(event)) {
+        setFolderError(true);
+        return;
+      }
+      setFolderError(false);
+
       const currentFile: File = acceptedFiles[0];
       if (!currentFile || !workspaceSlug) return;
 
@@ -63,12 +72,14 @@ export const IssueAttachmentUpload = observer(function IssueAttachmentUpload(pro
       <span className="flex items-center gap-2">
         {isDragActive ? (
           <p>Drop here...</p>
+        ) : folderError ? (
+          <p className="text-center text-danger-primary">Folders cannot be uploaded. Zip it or add a cloud link.</p>
         ) : fileError ? (
           <p className="text-center text-danger-primary">{fileError}</p>
         ) : isLoading ? (
           <p className="text-center">Uploading...</p>
         ) : (
-          <p className="text-center">Click or drag a file here</p>
+          <p className="text-center">Click or drag a file (or .zip) here</p>
         )}
       </span>
     </div>
