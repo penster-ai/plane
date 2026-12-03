@@ -24,6 +24,7 @@ from plane.db.models import PageVersion, ProjectMember
 from plane.utils.content_validator import validate_html_content
 
 from .models import PageComment, PageVersionLabel
+from .notifications import notify_page_comment_mentions
 
 
 def _comment_json(c):
@@ -88,6 +89,7 @@ class PageCommentEndpoint(BaseAPIView):
         if not comment.comment_stripped and "<img" not in html and "image-component" not in html:
             comment.delete(soft=False)
             return Response({"error": "Comment is empty"}, status=status.HTTP_400_BAD_REQUEST)
+        notify_page_comment_mentions(comment, request.user.id)
         return Response(_comment_json(comment), status=status.HTTP_201_CREATED)
 
 
@@ -111,10 +113,12 @@ class PageCommentDetailEndpoint(BaseAPIView):
         html, error = _clean_html(request.data.get("comment_html"))
         if html is None:
             return Response({"error": error or "Invalid comment"}, status=status.HTTP_400_BAD_REQUEST)
+        previous_html = comment.comment_html
         comment.comment_html = html
         comment.comment_json = request.data.get("comment_json") or comment.comment_json
         comment.edited_at = timezone.now()
         comment.save()
+        notify_page_comment_mentions(comment, request.user.id, previous_html=previous_html)
         return Response(_comment_json(comment), status=status.HTTP_200_OK)
 
     @allow_permission([ROLE.ADMIN, ROLE.MEMBER])

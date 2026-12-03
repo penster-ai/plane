@@ -13,6 +13,7 @@ import { ALL_ISSUES, EIssueFilterType, EUserPermissions, EUserPermissionsLevel }
 import type { EIssuesStoreType, IIssueDisplayFilterOptions, IIssueDisplayProperties } from "@plane/types";
 import { EIssueLayoutTypes } from "@plane/types";
 // hooks
+import { useGroupIssuesDragNDrop } from "@/hooks/use-group-dragndrop";
 import { useIssues } from "@/hooks/store/use-issues";
 import { useUserPermissions } from "@/hooks/store/user";
 import { useIssueStoreType } from "@/hooks/use-issue-layout-store";
@@ -65,12 +66,17 @@ export const BaseSpreadsheetRoot = observer(function BaseSpreadsheetRoot(props: 
     [EUserPermissions.ADMIN, EUserPermissions.MEMBER],
     EUserPermissionsLevel.PROJECT
   );
+  // manual drag-reorder is available only when the view is ordered manually (sort_order)
+  const orderBy = issuesFilter?.issueFilters?.displayFilters?.order_by;
+  const isReorderEnabled = orderBy === "sort_order" && isEditingAllowed;
+  const handleReorderDrop = useGroupIssuesDragNDrop(storeType, orderBy, undefined);
 
   useEffect(() => {
     fetchIssues("init-loader", { canGroup: false, perPageCount: 100 }, viewId);
   }, [fetchIssues, storeType, viewId]);
 
   const canEditProperties = useCallback(
+    // oxlint-disable-next-line no-shadow
     (projectId: string | undefined) => {
       const isEditingAllowedBasedOnProject =
         canEditPropertiesBasedOnProject && projectId ? canEditPropertiesBasedOnProject(projectId) : isEditingAllowed;
@@ -115,6 +121,7 @@ export const BaseSpreadsheetRoot = observer(function BaseSpreadsheetRoot(props: 
         placements={placement}
       />
     ),
+    // oxlint-disable-next-line react-hooks/exhaustive-deps
     [isCompletedCycle, canEditProperties, removeIssue, updateIssue, removeIssueFromView, archiveIssue, restoreIssue]
   );
 
@@ -136,6 +143,8 @@ export const BaseSpreadsheetRoot = observer(function BaseSpreadsheetRoot(props: 
         disableIssueCreation={!enableIssueCreation || !isEditingAllowed || isCompletedCycle}
         canLoadMoreIssues={!!nextPageResults}
         loadMoreIssues={fetchNextIssues}
+        isReorderEnabled={isReorderEnabled}
+        handleReorderDrop={handleReorderDrop}
         isEpic={isEpic}
       />
     </IssueLayoutHOC>

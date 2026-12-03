@@ -6,7 +6,7 @@
 
 import { useCallback, useState } from "react";
 import { observer } from "mobx-react";
-import type { FileRejection } from "react-dropzone";
+import type { DropEvent, FileRejection } from "react-dropzone";
 import { useDropzone } from "react-dropzone";
 import { UploadOutline } from "@makeplane/propel/icons";
 import { useTranslation } from "@plane/i18n";
@@ -19,6 +19,7 @@ import { useIssueDetail } from "@/hooks/store/use-issue-detail";
 import { useFileSize } from "@/hooks/use-file-size";
 // types
 import type { TAttachmentHelpers } from "../issue-detail-widgets/attachments/helper";
+import { dropContainsFolder } from "../issue-detail-widgets/attachments/helper";
 // components
 import { IssueAttachmentsListItem } from "./attachment-list-item";
 import { IssueAttachmentsUploadItem } from "./attachment-list-upload-item";
@@ -67,7 +68,16 @@ export const IssueAttachmentItemList = observer(function IssueAttachmentItemList
   }, [fetchActivities, workspaceSlug, projectId, issueId]);
 
   const onDrop = useCallback(
-    (acceptedFiles: File[], rejectedFiles: FileRejection[]) => {
+    (acceptedFiles: File[], rejectedFiles: FileRejection[], event: DropEvent) => {
+      if (dropContainsFolder(event)) {
+        setToast({
+          type: "error",
+          title: t("toast.error"),
+          message: "Folders cannot be uploaded. Zip it or add a cloud link.",
+        });
+        return;
+      }
+
       const totalAttachedFiles = acceptedFiles.length + rejectedFiles.length;
 
       if (rejectedFiles.length === 0) {
@@ -100,6 +110,7 @@ export const IssueAttachmentItemList = observer(function IssueAttachmentItemList
       });
       return;
     },
+    // oxlint-disable-next-line react-hooks/exhaustive-deps
     [createAttachment, maxFileSize, workspaceSlug, handleFetchPropertyActivities]
   );
 
@@ -112,8 +123,8 @@ export const IssueAttachmentItemList = observer(function IssueAttachmentItemList
 
   return (
     <>
-      {uploadStatus?.map((uploadStatus) => (
-        <IssueAttachmentsUploadItem key={uploadStatus.id} uploadStatus={uploadStatus} />
+      {uploadStatus?.map((status) => (
+        <IssueAttachmentsUploadItem key={status.id} uploadStatus={status} />
       ))}
       {issueAttachments && (
         <>

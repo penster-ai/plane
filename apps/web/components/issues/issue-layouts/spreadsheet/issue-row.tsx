@@ -5,7 +5,10 @@
  */
 
 import type { Dispatch, MouseEvent, MutableRefObject, SetStateAction } from "react";
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
+import { combine } from "@atlaskit/pragmatic-drag-and-drop/combine";
+import { draggable, dropTargetForElements } from "@atlaskit/pragmatic-drag-and-drop/element/adapter";
+import { attachInstruction, extractInstruction } from "@atlaskit/pragmatic-drag-and-drop-hitbox/tree-item";
 import { observer } from "mobx-react";
 import { useParams } from "next/navigation";
 import { ChevronRightOutline, MoreHorizontalOutline } from "@makeplane/propel/icons";
@@ -17,6 +20,7 @@ import { Tooltip } from "@makeplane/propel/components/tooltip";
 import type { IIssueDisplayProperties, TIssue } from "@plane/types";
 import { EIssueServiceType } from "@plane/types";
 // ui
+import { DropIndicator } from "@plane/blocks/common";
 import { ControlLink, Row } from "@plane/blocks/layout";
 import { cn, generateWorkItemLink } from "@plane/utils";
 // components
@@ -50,6 +54,7 @@ interface Props {
   spacingLeft?: number;
   selectionHelpers: TSelectionHelper;
   shouldRenderByDefault?: boolean;
+  isReorderEnabled?: boolean;
   isEpic?: boolean;
 }
 
@@ -69,6 +74,7 @@ export const SpreadsheetIssueRow = observer(function SpreadsheetIssueRow(props: 
     spacingLeft = 6,
     selectionHelpers,
     shouldRenderByDefault,
+    isReorderEnabled = false,
     isEpic = false,
   } = props;
   // states
@@ -121,6 +127,7 @@ export const SpreadsheetIssueRow = observer(function SpreadsheetIssueRow(props: 
           setExpanded={setExpanded}
           spreadsheetColumnsList={spreadsheetColumnsList}
           selectionHelpers={selectionHelpers}
+          isReorderEnabled={isReorderEnabled}
           isEpic={isEpic}
         />
       </RenderIfVisible>
@@ -165,6 +172,7 @@ interface IssueRowDetailsProps {
   spreadsheetColumnsList: (keyof IIssueDisplayProperties)[];
   spacingLeft?: number;
   selectionHelpers: TSelectionHelper;
+  isReorderEnabled?: boolean;
   isEpic?: boolean;
 }
 
@@ -184,12 +192,14 @@ const IssueRowDetails = observer(function IssueRowDetails(props: IssueRowDetails
     spreadsheetColumnsList,
     spacingLeft = 6,
     selectionHelpers,
+    isReorderEnabled = false,
     isEpic = false,
   } = props;
   // states
   const [isMenuActive, setIsMenuActive] = useState(false);
+  const [instruction, setInstruction] = useState<"DRAG_OVER" | undefined>(undefined);
   // refs
-  const cellRef = useRef(null);
+  const cellRef = useRef<HTMLTableCellElement | null>(null);
   const menuActionRef = useRef<HTMLButtonElement | null>(null);
   // router
   const { workspaceSlug, projectId } = useParams();
@@ -210,6 +220,34 @@ const IssueRowDetails = observer(function IssueRowDetails(props: IssueRowDetails
   const subIssueIndentation = `${spacingLeft}px`;
 
   useOutsideClickDetector(menuActionRef, () => setIsMenuActive(false));
+
+  // drag-to-reorder: only top-level rows, only under manual (sort_order) ordering
+  useEffect(() => {
+    const element = cellRef.current;
+    if (!element || !isReorderEnabled || nestingLevel !== 0) return;
+
+    return combine(
+      draggable({
+        element,
+        canDrag: () => isReorderEnabled,
+        getInitialData: () => ({ id: issueId, type: "ISSUE" }),
+      }),
+      dropTargetForElements({
+        element,
+        canDrop: ({ source }) => source?.data?.id !== issueId,
+        getData: ({ input, element: dropElement }) =>
+          attachInstruction(
+            { id: issueId, type: "ISSUE" },
+            { input, element: dropElement, currentLevel: 0, indentPerLevel: 0, mode: "standard" }
+          ),
+        onDrag: ({ self }) => {
+          setInstruction(extractInstruction(self?.data)?.type ? "DRAG_OVER" : undefined);
+        },
+        onDragLeave: () => setInstruction(undefined),
+        onDrop: () => setInstruction(undefined),
+      })
+    );
+  }, [issueId, isReorderEnabled, nestingLevel]);
 
   const customActionButton = (
     // The quick-action menu grafts its trigger behaviour (and accessible name) onto this element via
@@ -267,6 +305,9 @@ const IssueRowDetails = observer(function IssueRowDetails(props: IssueRowDetails
         tabIndex={0}
         className="group/list-block relative left-0 z-10 max-w-lg overflow-y-clip bg-surface-1 md:sticky nth-last-2:[&_.clickable]:border-r-0"
       >
+        {isReorderEnabled && (
+          <DropIndicator classNames="absolute top-0 right-0 left-0 z-[2]" isVisible={instruction === "DRAG_OVER"} />
+        )}
         <ControlLink
           href={workItemLink}
           onClick={() => handleIssuePeekOverview(issueDetail)}
@@ -386,6 +427,7 @@ const IssueRowDetails = observer(function IssueRowDetails(props: IssueRowDetails
       <td className="right-0 z-10 w-12 min-w-12 border-b-[0.5px] border-l-[0.5px] border-subtle bg-surface-1 shadow-direction-left md:sticky">
         <div className="flex items-center justify-center">
           {/* Revealed on row hover, while focused from the keyboard, and while its menu is open. */}
+          {/* oxlint-disable-next-line jsx_a11y/click-events-have-key-events, jsx_a11y/no-static-element-interactions */}
           <div
             className={cn(
               "opacity-0 transition-opacity group-hover/spreadsheet-row:opacity-100 focus-within:opacity-100 has-[[aria-expanded=true]]:opacity-100",
