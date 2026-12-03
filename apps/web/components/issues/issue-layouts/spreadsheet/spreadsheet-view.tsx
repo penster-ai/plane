@@ -20,6 +20,7 @@ import { useBulkOperationStatus } from "@/hooks/use-bulk-operation-status";
 // local imports
 import type { TRenderQuickActions } from "../list/list-view-types";
 import { QuickAddIssueRoot, SpreadsheetAddIssueButton } from "../quick-add";
+import type { GroupDropLocation } from "../utils";
 import { SpreadsheetTable } from "./spreadsheet-table";
 
 type Props = {
@@ -38,6 +39,8 @@ type Props = {
   enableQuickCreateIssue?: boolean;
   disableIssueCreation?: boolean;
   isWorkspaceLevel?: boolean;
+  isReorderEnabled?: boolean;
+  handleReorderDrop?: (source: GroupDropLocation, destination: GroupDropLocation) => Promise<void>;
   isEpic?: boolean;
 };
 
@@ -57,6 +60,8 @@ export const SpreadsheetView = observer(function SpreadsheetView(props: Props) {
     canLoadMoreIssues,
     loadMoreIssues,
     isWorkspaceLevel = false,
+    isReorderEnabled = false,
+    handleReorderDrop,
     isEpic = false,
   } = props;
   // refs
@@ -107,6 +112,8 @@ export const SpreadsheetView = observer(function SpreadsheetView(props: Props) {
                 loadMoreIssues={loadMoreIssues}
                 spreadsheetColumnsList={spreadsheetColumnsList}
                 selectionHelpers={helpers}
+                isReorderEnabled={isReorderEnabled}
+                handleReorderDrop={handleReorderDrop}
                 isEpic={isEpic}
               />
             </div>

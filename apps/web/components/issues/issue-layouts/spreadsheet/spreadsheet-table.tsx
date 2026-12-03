@@ -6,8 +6,11 @@
 
 import type { MutableRefObject } from "react";
 import { useCallback, useEffect, useRef, useState } from "react";
+import { combine } from "@atlaskit/pragmatic-drag-and-drop/combine";
+import { dropTargetForElements } from "@atlaskit/pragmatic-drag-and-drop/element/adapter";
 import { observer } from "mobx-react";
 // plane imports
+import { ALL_ISSUES } from "@plane/constants";
 import type { IIssueDisplayFilterOptions, IIssueDisplayProperties, TIssue } from "@plane/types";
 // components
 import { SpreadsheetIssueRowLoader } from "@/components/ui/loader/layouts/spreadsheet-layout-loader";
@@ -18,7 +21,8 @@ import type { TSelectionHelper } from "@/hooks/use-multiple-select";
 import { useTableKeyboardNavigation } from "@/hooks/use-table-keyboard-navigation";
 // local imports
 import type { TRenderQuickActions } from "../list/list-view-types";
-import { getDisplayPropertiesCount } from "../utils";
+import type { GroupDropLocation } from "../utils";
+import { getDestinationFromDropPayload, getDisplayPropertiesCount, getSourceFromDropPayload } from "../utils";
 import { SpreadsheetIssueRow } from "./issue-row";
 import { SpreadsheetHeader } from "./spreadsheet-header";
 
@@ -38,6 +42,8 @@ type Props = {
   loadMoreIssues: () => void;
   spreadsheetColumnsList: (keyof IIssueDisplayProperties)[];
   selectionHelpers: TSelectionHelper;
+  isReorderEnabled?: boolean;
+  handleReorderDrop?: (source: GroupDropLocation, destination: GroupDropLocation) => Promise<void>;
   isEpic?: boolean;
 };
 
@@ -58,12 +64,16 @@ export const SpreadsheetTable = observer(function SpreadsheetTable(props: Props)
     loadMoreIssues,
     spreadsheetColumnsList,
     selectionHelpers,
+    isReorderEnabled = false,
+    handleReorderDrop,
     isEpic = false,
   } = props;
 
   // states
   const isScrolled = useRef(false);
   const [intersectionElement, setIntersectionElement] = useState<HTMLTableSectionElement | null>(null);
+  // the table is the drop "column" that carries the group id for the flat spreadsheet list
+  const tableRef = useRef<HTMLTableElement | null>(null);
 
   const {
     issues: { getIssueLoader },
@@ -102,6 +112,25 @@ export const SpreadsheetTable = observer(function SpreadsheetTable(props: Props)
     };
   }, [handleScroll, containerRef]);
 
+  // register the table as the COLUMN drop target so rows can be reordered under manual (sort_order) ordering
+  useEffect(() => {
+    const element = tableRef.current;
+    if (!element || !isReorderEnabled || !handleReorderDrop) return;
+
+    return combine(
+      dropTargetForElements({
+        element,
+        getData: () => ({ groupId: ALL_ISSUES, type: "COLUMN" }),
+        onDrop: (payload) => {
+          const source = getSourceFromDropPayload(payload);
+          const destination = getDestinationFromDropPayload(payload);
+          if (!source || !destination) return;
+          void handleReorderDrop(source, destination);
+        },
+      })
+    );
+  }, [isReorderEnabled, handleReorderDrop]);
+
   const isPaginating = !!getIssueLoader();
 
   useIntersectionObserver(containerRef, isPaginating ? null : intersectionElement, loadMoreIssues, `100% 0% 100% 0%`);
@@ -114,6 +143,7 @@ export const SpreadsheetTable = observer(function SpreadsheetTable(props: Props)
 
   return (
     <table
+      ref={tableRef}
       className="w-full border-separate border-spacing-0 overflow-y-auto bg-surface-1"
       onKeyDown={handleKeyBoardNavigation}
     >
@@ -144,6 +174,7 @@ export const SpreadsheetTable = observer(function SpreadsheetTable(props: Props)
             isScrolled={isScrolled}
             spreadsheetColumnsList={spreadsheetColumnsList}
             selectionHelpers={selectionHelpers}
+            isReorderEnabled={isReorderEnabled}
             isEpic={isEpic}
           />
         ))}
@@ -151,6 +182,7 @@ export const SpreadsheetTable = observer(function SpreadsheetTable(props: Props)
       {canLoadMoreIssues && (
         <tfoot ref={setIntersectionElement}>
           {Array.from({ length: 3 }).map((_, index) => (
+            // oxlint-disable-next-line no-array-index-key
             <SpreadsheetIssueRowLoader key={index} columnCount={displayPropertiesCount} withConfigColumn />
           ))}
         </tfoot>
