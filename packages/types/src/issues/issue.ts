@@ -73,6 +73,9 @@ export type TBaseIssue = {
 
   created_by: string;
   updated_by: string;
+  // Single user who raised the work item (Jira-style reporter). Defaults to the creator; null only
+  // on legacy items created before the field existed.
+  reporter?: string | null;
 
   is_draft: boolean;
   is_epic?: boolean;

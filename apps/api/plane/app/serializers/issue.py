@@ -282,6 +282,11 @@ class IssueCreateSerializer(BaseSerializer):
             except IntegrityError:
                 pass
 
+        # Default the reporter to the creator when the request did not set one (Jira-style).
+        if issue.reporter_id is None:
+            issue.reporter_id = issue.created_by_id
+            issue.save(update_fields=["reporter"])
+
         return issue
 
     def update(self, instance, validated_data):
@@ -814,6 +819,7 @@ class IssueSerializer(DynamicBaseSerializer):
             "module_ids",
             "label_ids",
             "assignee_ids",
+            "reporter",
             "sub_issues_count",
             "created_at",
             "updated_at",
@@ -871,6 +877,7 @@ class IssueListDetailSerializer(serializers.Serializer):
             "updated_at": instance.updated_at,
             "created_by": instance.created_by_id,
             "updated_by": instance.updated_by_id,
+            "reporter": instance.reporter_id,
             "is_draft": instance.is_draft,
             "archived_at": instance.archived_at,
             # Computed fields

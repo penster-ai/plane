@@ -27,6 +27,22 @@ export type TAttachmentHelpers = {
   snapshot: TAttachmentSnapshot;
 };
 
+/**
+ * True when a drag-and-drop event carries a folder. Folder uploads aren't supported —
+ * users should upload a zip or add a cloud link instead.
+ */
+export const dropContainsFolder = (event?: unknown): boolean => {
+  const items = (event as DragEvent | undefined)?.dataTransfer?.items;
+  if (!items) return false;
+  for (let i = 0; i < items.length; i++) {
+    const entry = (
+      items[i] as DataTransferItem & { webkitGetAsEntry?: () => { isDirectory?: boolean } | null }
+    ).webkitGetAsEntry?.();
+    if (entry?.isDirectory) return true;
+  }
+  return false;
+};
+
 export const useAttachmentOperations = (
   workspaceSlug: string,
   projectId: string,
