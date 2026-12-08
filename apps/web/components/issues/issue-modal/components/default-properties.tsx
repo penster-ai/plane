@@ -142,6 +142,26 @@ export const IssueDefaultProperties = observer(function IssueDefaultProperties(p
       />
       <Controller
         control={control}
+        name="reporter"
+        render={({ field: { value, onChange } }) => (
+          <MemberSelect
+            testId="create-work-item-reporter-select"
+            projectId={projectId ?? undefined}
+            value={value ?? null}
+            onChange={(reporterId) => {
+              onChange(reporterId || null);
+              handleFormChange();
+            }}
+            placeholder="Reporter"
+            clearable
+            clearLabel="No reporter"
+            variant={value ? "avatar-group-md" : "pill-md"}
+            tabIndex={getIndex("reporter")}
+          />
+        )}
+      />
+      <Controller
+        control={control}
         name="label_ids"
         render={({ field: { value, onChange } }) => (
           <LabelSelect

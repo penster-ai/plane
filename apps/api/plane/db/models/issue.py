@@ -153,6 +153,15 @@ class Issue(ChangeTrackerMixin, ProjectBaseModel):
         through="IssueAssignee",
         through_fields=("issue", "assignee"),
     )
+    # Reporter: the single person who raised the work item (Jira-style). Defaults to the creator on
+    # create, but can be reassigned. Kept as a scalar FK, unlike the many-to-many assignees.
+    reporter = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.SET_NULL,
+        related_name="issue_reporter",
+        null=True,
+        blank=True,
+    )
     sequence_id = models.IntegerField(default=1, verbose_name="Issue Sequence ID")
     labels = models.ManyToManyField("db.Label", blank=True, related_name="labels", through="IssueLabel")
     sort_order = models.FloatField(default=65535)

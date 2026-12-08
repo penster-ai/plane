@@ -103,6 +103,23 @@ export const IssueDetailMetaRow = observer(function IssueDetailMetaRow(props: Pr
         <PropertyDivider />
 
         <div className="flex w-full items-center px-1">
+          <MemberSelect
+            testId="work-item-reporter-select"
+            value={issue.reporter ?? null}
+            onChange={(val) => issueOperations.update(workspaceSlug, projectId, issueId, { reporter: val || null })}
+            disabled={disabled}
+            projectId={projectId}
+            placeholder="Reporter"
+            clearable
+            clearLabel="No reporter"
+            variant="select-ghost-lg"
+            tooltip={{ heading: "Reporter" }}
+          />
+        </div>
+
+        <PropertyDivider />
+
+        <div className="flex w-full items-center px-1">
           <DateSelect
             testId="work-item-start-date-select"
             placeholder={t("common.order_by.start_date")}
